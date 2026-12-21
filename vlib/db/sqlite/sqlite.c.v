@@ -7,15 +7,19 @@ $if freebsd || openbsd {
 $if tinyc {
 	#flag -DSQLITE_DISABLE_INTRINSIC
 }
-$if $pkgconfig('sqlite3') {
+$if $pkgconfig('sqlite3') && !static_link ? {
+	// A V-managed `-static` build uses the bundled amalgamation below, so it
+	// never depends on a system libsqlite3.so. Raw `-cflags -static` is a plain
+	// C passthrough and keeps the pkg-config branch.
 	#pkgconfig sqlite3
 	#include "sqlite3.h" # The SQLite header file is missing. Please install the corresponding development package.
 } $else $if windows {
 	#flag -I@VEXEROOT/thirdparty/sqlite
 	#flag @VEXEROOT/thirdparty/sqlite/sqlite3.o
 	#include "sqlite3.h" # The SQLite header file is missing. Please run vlib/db/sqlite/install_thirdparty_sqlite.vsh to download an SQLite amalgamation.
-} $else $if darwin {
-	// macOS ships libsqlite3, so do not require a separately downloaded amalgamation.
+} $else $if darwin && !static_link ? {
+	// macOS ships libsqlite3, so do not require a separately downloaded amalgamation
+	// in a normal build. V's `-static` build still needs the amalgamation below.
 	#flag darwin -lsqlite3
 	#include "sqlite3.h"
 } $else {

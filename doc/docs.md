@@ -13163,9 +13163,11 @@ functions.
 
 // Use the system SQLite when there is one; otherwise build the amalgamation that
 // `v vlib/db/sqlite/install_thirdparty_sqlite.vsh` downloads, like `db.sqlite` does.
-$if $pkgconfig('sqlite3') {
+// V's `-static` build defines `static_link`, so modules can skip the system
+// library and use the amalgamation instead.
+$if $pkgconfig('sqlite3') && !static_link ? {
 	#pkgconfig sqlite3
-} $else $if darwin {
+} $else $if darwin && !static_link ? {
 	#flag -lsqlite3
 } $else {
 	#flag -I @VEXEROOT/thirdparty/sqlite

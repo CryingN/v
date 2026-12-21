@@ -86,6 +86,7 @@ pub mut:
 	is_livemain         bool
 	is_liveshared       bool
 	is_shared           bool
+	static_link         bool // V-managed `-static` build; distinct from raw -cflags -static
 	subsystem           Subsystem
 	no_builtin          bool
 	no_preludes         bool

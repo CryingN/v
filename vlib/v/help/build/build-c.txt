@@ -109,6 +109,17 @@ see also `v help build`.
       The generated build command prefers source files (`.c`, `.cpp`, `.S`) over
       cached `.o` files when V can find the corresponding source on disk.
 
+   -static
+      Build a fully static executable. This is V's own build mode: it defines
+      `static_link` at compile time, asks pkg-config for static link flags and
+      lets modules choose implementations that need no shared library (for
+      example, `db.sqlite` uses its bundled amalgamation instead of a system
+      libsqlite3). It is distinct from `-cflags -static`, which keeps passing
+      the raw flag to the C compiler and linker unchanged. Implicit TCC is
+      skipped for this mode; the platform C compiler is used instead.
+      Linux and Windows/MinGW targets are supported. macOS and MSVC are not.
+      Static glibc linking is unreliable (NSS/dlopen); prefer `-musl`.
+
    -freestanding
       Build the executable without implicit libc linkage. It uses `-nostdlib`,
       without a garbage collector, and takes its

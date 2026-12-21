@@ -40,6 +40,21 @@ instead:
 - Fedora/RHEL: `sudo dnf -y install sqlite-devel`
 - Arch: `sudo pacman -S sqlite`
 
+# Static Builds
+
+V's `-static` build mode does not use a system `libsqlite3`. It compiles the
+amalgamation directly into the executable, so you must run the installer first
+(or place `sqlite3.c` and `sqlite3.h` in `v/thirdparty/sqlite` yourself):
+
+```sh
+v vlib/db/sqlite/install_thirdparty_sqlite.vsh
+v -static -prod -o app main.v
+```
+
+The raw `-cflags -static` option is a plain passthrough to the C toolchain. It
+keeps using the system library selected by pkg-config and needs a static
+`libsqlite3.a` installed.
+
 # Convenience Methods
 
 The `DB` struct provides several helper methods for common

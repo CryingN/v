@@ -1708,6 +1708,19 @@ fn c_dylib_link_flags(flags []string) []string {
 	return link_flags
 }
 
+// v_add_v_static_link_flag adds the linker option of V's `-static` build to the
+// linker-only channel. Raw `-cflags -static` is deliberately not used as a
+// trigger and is left untouched: it keeps reaching the C compiler as before.
+// An option already present in `-ldflags`, `-cflags`, CFLAGS or a freestanding
+// build is not added twice.
+fn v_add_v_static_link_flag(mut link_ld_flags []string, user_c_flags []string, environment_c_flags []string, freestanding bool) {
+	if freestanding || '-static' in link_ld_flags || '-static' in user_c_flags
+		|| '-static' in environment_c_flags {
+		return
+	}
+	link_ld_flags << '-static'
+}
+
 fn c_dylib_named_static_archive_inputs(link_flags []string) []string {
 	mut library_dirs := []string{}
 	mut library_names := []string{}
@@ -6468,7 +6481,7 @@ fn v_crun_build_identity(state &V3ModuleCacheState, prefs &pref.Preferences, use
 }
 
 fn cli_usage() string {
-	return 'usage: v3 [run|crun|test] <file.v|directory> [options]\n' + '  -o <output>                  output binary or C file\n' + '  -b <c|fastc|native|arm64|amd64|x64|wasm|eval> backend\n' + '  -native                      native backend for the target architecture\n' + '  -os <name> -arch <name>      target platform\n' + '  -cc <compiler>               C compiler executable\n' + '  -cflags <flags>              extra C compiler options\n' + '  -ldflags <flags>             extra options appended to the link command\n' + '  -syscalls, -bare             bare V runtime with libc available (C backend)\n' + '  -vlibc                       enable the vlibc API with the selected V runtime\n' + '  -no-system-libc              omit implicit CRT/libc linkage\n' + '  -shim-libc                   alias for -vlibc -no-system-libc\n' + '  -thread-stack-size <bytes>   spawned-thread stack size\n' + '  -use-coroutines             use the native coroutine scheduler\n' + '  -hot-fn <name>              extract raw machine code for one function (hot reload, arm64)\n' + '  -std <standard>              C standard: c89|c90|c99|c11|c17|c23 or gnu89|gnu90|gnu99|gnu11|gnu17|gnu23\n' + '  -c-extensions <iso|gnu>      override the extension mode of -std\n' + '  -cxx-std <standard>          C++ standard for C++ helper objects (default gnu++17)\n' + '  -error-c-std-downgrade       fail instead of warning when the compiler downgrades a C standard\n' + '  -strict-c                    enforce the selected ISO standard across all C sources\n' + '  -prod -c99 -shared -strict   C build modes\n' + '  -v                           verbose stage profiling\n' + '  -show-timings                compiler stage timings without verbose traces\n' + '  -show-instructions           -show-timings plus retired CPU instructions per stage (macOS)\n' + '  -show-regalloc-stats         register allocation statistics of the native backends\n' + '  -silent                      suppress benchmark output\n' + '  -showcc                      print C compiler commands\n' + '  -trace-calls                 trace function entries to stderr\n' + '  -trace-fns <patterns>        restrict tracing to functions or modules\n' + '  -race                        detect data races at runtime (ThreadSanitizer)\n' + '  -profile [file]              write V1-compatible function profile data\n' + '  -profile-fns <names>         profile only named functions and their callees\n' + '  -profile-no-inline           omit @[inline] functions from the profile\n' + '  -no-memory-limit             disable the 10176 MiB user-build memory safety limit\n' + '  -memory-limit <size>         set a custom user-build memory safety limit\n                               to specify unit append K|M|G (or k|m|g) (default: M)\n' + '  -explicit-alloc              require contexts for allocating application functions\n' + '  -d <name>                    compile-time define'
+	return 'usage: v3 [run|crun|test] <file.v|directory> [options]\n' + '  -o <output>                  output binary or C file\n' + '  -b <c|fastc|native|arm64|amd64|x64|wasm|eval> backend\n' + '  -native                      native backend for the target architecture\n' + '  -os <name> -arch <name>      target platform\n' + '  -cc <compiler>               C compiler executable\n' + '  -cflags <flags>              extra C compiler options\n' + '  -ldflags <flags>             extra options appended to the link command\n' + '  -static                      V-managed fully static build (sets static_link)\n' + '  -syscalls, -bare             bare V runtime with libc available (C backend)\n' + '  -vlibc                       enable the vlibc API with the selected V runtime\n' + '  -no-system-libc              omit implicit CRT/libc linkage\n' + '  -shim-libc                   alias for -vlibc -no-system-libc\n' + '  -thread-stack-size <bytes>   spawned-thread stack size\n' + '  -use-coroutines             use the native coroutine scheduler\n' + '  -hot-fn <name>              extract raw machine code for one function (hot reload, arm64)\n' + '  -std <standard>              C standard: c89|c90|c99|c11|c17|c23 or gnu89|gnu90|gnu99|gnu11|gnu17|gnu23\n' + '  -c-extensions <iso|gnu>      override the extension mode of -std\n' + '  -cxx-std <standard>          C++ standard for C++ helper objects (default gnu++17)\n' + '  -error-c-std-downgrade       fail instead of warning when the compiler downgrades a C standard\n' + '  -strict-c                    enforce the selected ISO standard across all C sources\n' + '  -prod -c99 -shared -strict   C build modes\n' + '  -v                           verbose stage profiling\n' + '  -show-timings                compiler stage timings without verbose traces\n' + '  -show-instructions           -show-timings plus retired CPU instructions per stage (macOS)\n' + '  -show-regalloc-stats         register allocation statistics of the native backends\n' + '  -silent                      suppress benchmark output\n' + '  -showcc                      print C compiler commands\n' + '  -trace-calls                 trace function entries to stderr\n' + '  -trace-fns <patterns>        restrict tracing to functions or modules\n' + '  -race                        detect data races at runtime (ThreadSanitizer)\n' + '  -profile [file]              write V1-compatible function profile data\n' + '  -profile-fns <names>         profile only named functions and their callees\n' + '  -profile-no-inline           omit @[inline] functions from the profile\n' + '  -no-memory-limit             disable the 10176 MiB user-build memory safety limit\n' + '  -memory-limit <size>         set a custom user-build memory safety limit\n                               to specify unit append K|M|G (or k|m|g) (default: M)\n' + '  -explicit-alloc              require contexts for allocating application functions\n' + '  -d <name>                    compile-time define'
 }
 
 fn normalize_backend_name(name string) string {
@@ -12986,6 +12999,7 @@ pub fn run(args []string) {
 	mut libc_mode := ''
 	mut user_c_flags := []string{}
 	mut user_ld_flags := []string{}
+	mut static_link := false
 	mut should_run := false
 	mut is_crun := false
 	mut is_direct_vsh := false
@@ -13264,6 +13278,13 @@ pub fn run(args []string) {
 			// Select the bare V runtime, retaining libc unless explicitly unlinked.
 			record_user_define(mut user_defines, mut compile_values, 'syscalls')
 			no_cache = true
+			i++
+		} else if args[i] == '-static' {
+			// V's own static build mode. Raw `-cflags -static` remains a C
+			// passthrough and is never a trigger here. This option records the
+			// `static_link` define and makes modules pick static-safe sources.
+			static_link = true
+			record_user_define(mut user_defines, mut compile_values, 'static_link')
 			i++
 		} else if args[i] in ['-strict', '-cstrict'] {
 			is_strict = true
@@ -13777,6 +13798,10 @@ pub fn run(args []string) {
 	// wins, exactly like V1 orders `env_ldflags` before the `-ldflags` value.
 	mut link_ld_flags := environment_ld_flags.clone()
 	link_ld_flags << user_ld_flags
+	if static_link {
+		v_add_v_static_link_flag(mut link_ld_flags, user_c_flags, environment_c_flags,
+			'freestanding' in user_defines)
+	}
 	if is_trace_calls {
 		if backend != 'c' {
 			eprintln('option `-trace-calls` is only supported by the C backend')
@@ -14544,7 +14569,11 @@ pub fn run(args []string) {
 		host_target:         host_target
 		target:              target
 		bundled_tcc:         bundled_tcc
+		// A V-managed -static build cannot use the bundled TCC: feeding it the
+		// full static link of an amalgamation crashes it. Skip the implicit TCC
+		// probe and use the platform compiler directly. Explicit -cc is kept.
 		prefer_platform_cc:  v_gc_prefers_platform_cc(user_defines) || bare_needs_platform_cc
+			|| static_link
 	})
 	if bare_needs_platform_cc && backend == 'c'
 		&& selection.effective_c_compiler == 'tinyc' {
@@ -14668,8 +14697,13 @@ pub fn run(args []string) {
 		// Keep the signal-context ABI out of portable compiler snapshots.
 		record_user_define(mut user_defines, mut compile_values, 'no_segfault_handler')
 	}
+	if static_link {
+		// Re-record after all `-d` options so the value cannot be overridden.
+		record_user_define(mut user_defines, mut compile_values, 'static_link')
+	}
 	prefs.user_defines = user_defines
 	prefs.compile_values = compile_values.clone()
+	prefs.static_link = static_link
 	prefs.module_search_paths = pref.expand_module_search_paths(module_search_path_spec, prefs.vroot).map(os.abs_path(it))
 	if is_checker_fixture {
 		fixture_modules := os.join_path(os.dir(os.real_path(input_file)), 'modules')
@@ -15370,6 +15404,25 @@ pub fn run(args []string) {
 		}
 		if prefs.target.os == 'windows' {
 			eprintln('v: -syscalls is not supported for a windows target')
+			exit(1)
+		}
+	}
+	if prefs.static_link {
+		if is_shared {
+			eprintln('v: -static cannot be combined with -shared')
+			exit(1)
+		}
+		if prefs.backend in ['js', 'wasm'] {
+			eprintln('v: -static is only supported by the C backends (-b c, -b fastc)')
+			exit(1)
+		}
+		if prefs.normalized_target_os() == 'macos' {
+			eprintln('v: -static is not supported for a macOS target')
+			eprintln('(macOS cannot link a fully static hosted executable)')
+			exit(1)
+		}
+		if prefs.target.os == 'windows' && prefs.ccompiler == 'msvc' {
+			eprintln('v: -static is not supported with -cc msvc; use a MinGW compiler')
 			exit(1)
 		}
 	}

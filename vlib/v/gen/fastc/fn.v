@@ -220,7 +220,7 @@ fn (mut g Parser) parse_c_directive() ! {
 		}
 		if directive == 'pkgconfig' || directive.starts_with('pkgconfig ') {
 			packages := directive.all_after('pkgconfig').trim_space()
-			g.c_flags << fastc_pkgconfig_flags(packages)!
+			g.c_flags << fastc_pkgconfig_flags(packages, g.prefs.static_link)!
 			return
 		}
 		return g.unsupported('C build directive `#${directive}`')
@@ -401,8 +401,8 @@ fn fastc_existing_path_candidates(text string) []string {
 	return values
 }
 
-fn fastc_pkgconfig_flags(raw string) ![]string {
-	args := pref.pkgconfig_flags_args(raw) or {
+fn fastc_pkgconfig_flags(raw string, static_link bool) ![]string {
+	args := pref.pkgconfig_link_flags_args(raw, static_link) or {
 		return error('fastc parser cannot split `#pkgconfig ${raw}`')
 	}
 	if args.len == 0 {

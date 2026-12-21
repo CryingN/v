@@ -114,7 +114,12 @@ portable V code compiles; use the `c` backend, and `$if` for the rest. See
 ```bash
 v -gc boehm run main.v      # default; tracing GC
 v -gc none -prod build.c.v  # no GC, for a static binary
+v -static -prod build.c.v   # V-managed fully static build (sets static_link)
 ```
+
+`-static` is V's own build mode, distinct from passing `-cflags -static` to the C
+compiler. It asks pkg-config for static flags and lets modules choose static-safe
+sources. See `v help build-c` for platform limits.
 
 Portable C program output (`-cross`) omits Boehm by default. To keep Boehm in
 the generated source, add `-gc boehm` (see [the regression test](../../cross_gc_test.v)).

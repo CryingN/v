@@ -2987,6 +2987,28 @@ fn test_codegen_standard_flags_keep_the_compile_command_override_order() {
 	assert c_codegen_initial_flags(user, '', true) == user
 }
 
+fn test_v_static_link_flag_is_linker_only_and_not_duplicated() {
+	mut flags := []string{}
+	v_add_v_static_link_flag(mut flags, [], [], false)
+	assert flags == ['-static']
+
+	mut from_ldflags := ['-static']
+	v_add_v_static_link_flag(mut from_ldflags, [], [], false)
+	assert from_ldflags == ['-static']
+
+	mut from_cflags := []string{}
+	v_add_v_static_link_flag(mut from_cflags, ['-static'], [], false)
+	assert from_cflags.len == 0
+
+	mut from_env := []string{}
+	v_add_v_static_link_flag(mut from_env, [], ['-static'], false)
+	assert from_env.len == 0
+
+	mut freestanding := []string{}
+	v_add_v_static_link_flag(mut freestanding, [], [], true)
+	assert freestanding.len == 0
+}
+
 fn test_native_standard_flags_are_separate_for_c_and_cpp() {
 	flags := ['-std=c11', '/std:c17', '-std=gnu++20', '/std:c++20', '-DHEADER=1']
 	assert c_language_standard_flags(flags, false) == ['-std=c11', '/std:c17', '-DHEADER=1']
